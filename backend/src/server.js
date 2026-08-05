@@ -8,6 +8,7 @@ import messageRoutes from "./routes/message.route.js";
 
 import path from "path";
 import { fileURLToPath } from "url";
+import { connectDB } from "./lib/db.js";
 
 const app = express();
 
@@ -16,7 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+app.use(express.json()); // req.body
 app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
@@ -35,4 +36,5 @@ if (process.env.NODE_ENV === "production") {
 
 app.listen(PORT, () => {
   console.log("Server listening on Port " + PORT);
+  connectDB();
 });
