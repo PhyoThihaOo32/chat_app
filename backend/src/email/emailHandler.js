@@ -1,8 +1,8 @@
 import { resendClient, sender } from "../lib/resend.js";
 import { createWelcomeEmail } from "./emailTemplate.js";
 
-export const sendWelcomeEamil = async (email, userName, url) => {
-  const { subject, html } = createWelcomeEmail({
+export const sendWelcomeEmail = async (email, userName, url) => {
+  const { subject, html, text } = createWelcomeEmail({
     userName,
     url,
   });
@@ -12,6 +12,7 @@ export const sendWelcomeEamil = async (email, userName, url) => {
     to: email,
     subject,
     html,
+    text, // HTML-only mail scores worse with spam filters
   });
 
   if (error) {

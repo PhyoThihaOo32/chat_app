@@ -10,16 +10,12 @@ export const protectRoute = async (req, res, next) => {
         message: "Unauthorized - No Token Provided.",
       });
 
+    // throws on an expired or tampered token - handled by the catch below
     const decoded = jwt.verify(token, ENV.JWT_SECRET); // {userId, iat, exp}
 
-    if (!decoded) {
-      return res.status(404).json({
-        message: "Unauthorized - Token",
-      });
-    }
-
     const user = await User.findById(decoded.userId).select("-password");
-    if (!user) return res.status(404).json({ message: "User not found." });
+    // a valid token for a deleted user is an auth failure, not a missing page
+    if (!user) return res.status(401).json({ message: "User not found." });
 
     req.user = user;
     next();
