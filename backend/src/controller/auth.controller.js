@@ -3,9 +3,14 @@ const { isEmail, isStrongPassword } = validator;
 import User from "./../models/User.js"; // import User model
 import bcrypt from "bcryptjs";
 import { generateToken } from "../lib/utils.js";
+import { sendWelcomeEamil } from "../email/emailHandler.js";
+import { ENV } from "./../lib/env.js";
 
 export const signup = async (req, res) => {
-  const { fullName, email, password } = req.body;
+  const { fullName, password } = req.body ?? {};
+  const email = String(req.body?.email ?? "")
+    .toLowerCase()
+    .trim();
   try {
     // validation
     if (!fullName || !email || !password) {
@@ -29,6 +34,7 @@ export const signup = async (req, res) => {
     }
 
     // if email already exist
+
     const user = await User.findOne({ email });
     if (user) {
       return res.status(400).json({
@@ -41,11 +47,10 @@ export const signup = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt); // take user password - add salt -> then hash
 
     // create new user
-    const cleanEmail = email.toLowerCase().trim();
 
     const newUser = await User.create({
       fullName,
-      email: cleanEmail,
+      email,
       password: hashedPassword,
     });
     console.log(newUser);
@@ -53,6 +58,12 @@ export const signup = async (req, res) => {
     if (newUser) {
       // generate token
       generateToken(newUser._id, res);
+      sendWelcomeEamil(newUser.email, newUser.fullName, ENV.CLIENT_URL).catch(
+        (error) => {
+          console.error("Welcome email Failed.", error);
+        },
+      );
+
       return res.status(201).json({
         _id: newUser._id,
         fullName: newUser.fullName,
@@ -60,8 +71,6 @@ export const signup = async (req, res) => {
         profilePic: newUser.profilePic,
       });
     }
-
-    //todo: send welcome email to user
   } catch (error) {
     console.log(error.message);
     res.status(500).json({
