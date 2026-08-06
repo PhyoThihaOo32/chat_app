@@ -114,8 +114,11 @@ export const login = async (req, res) => {
 
 export const logout = (_, res) => {
   // empty the cookie
-  res.cookie("jwt", "", { maxAge: 0 });
-  res.status(200).json({
-    message: "Logged out Successfully.",
-  });
+  export const logout = (_, res) => {
+    // empty the cookie using the same cookie options as when it was set
+    res.cookie("jwt", "", { ...jwtCookieOptions, maxAge: 0 });
+    res.status(200).json({
+      message: "Logged out Successfully.",
+    });
+  };
 };
