@@ -3,8 +3,9 @@ const { isEmail, isStrongPassword } = validator;
 import User from "./../models/User.js"; // import User model
 import bcrypt from "bcryptjs";
 import { generateToken } from "../lib/utils.js";
-import { sendWelcomeEamil } from "../email/emailHandler.js";
+import { sendWelcomeEmail } from "../email/emailHandler.js";
 import { ENV } from "./../lib/env.js";
+import cloudinary from "../lib/cloudinary.js";
 
 export const signup = async (req, res) => {
   const { fullName, password } = req.body ?? {};
@@ -13,7 +14,9 @@ export const signup = async (req, res) => {
     .trim();
   try {
     // validation
-    if (!fullName || !email || !password) {
+    // typeof check: isStrongPassword throws on a non-string (number, object,
+    // array), which would surface as a 500 instead of a clean 400
+    if (!fullName || !email || typeof password !== "string" || !password) {
       return res.status(400).json({
         message: "All fields are required.",
       });
@@ -29,7 +32,8 @@ export const signup = async (req, res) => {
     // if valid password
     if (!isStrongPassword(password)) {
       return res.status(400).json({
-        message: "Invalid Password.",
+        message:
+          "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.",
       });
     }
 
@@ -54,24 +58,31 @@ export const signup = async (req, res) => {
       password: hashedPassword,
     });
 
-    if (newUser) {
-      // generate token
-      generateToken(newUser._id, res);
-      sendWelcomeEamil(newUser.email, newUser.fullName, ENV.CLIENT_URL).catch(
-        (error) => {
-          console.error("Welcome email Failed.", error);
-        },
-      );
+    // generate token
+    generateToken(newUser._id, res);
 
-      return res.status(201).json({
-        _id: newUser._id,
-        fullName: newUser.fullName,
-        email: newUser.email,
-        profilePic: newUser.profilePic,
+    // not awaited: a Resend outage must not fail a signup that already succeeded
+    sendWelcomeEmail(newUser.email, newUser.fullName, ENV.CLIENT_URL).catch(
+      (error) => {
+        console.error("Welcome email Failed.", error.message);
+      },
+    );
+
+    return res.status(201).json({
+      _id: newUser._id,
+      fullName: newUser.fullName,
+      email: newUser.email,
+      profilePic: newUser.profilePic,
+    });
+  } catch (error) {
+    // two requests can both pass the findOne check before either saves;
+    // the unique index is what actually catches it
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Email already exist",
       });
     }
-  } catch (error) {
-    console.log(error.message);
+    console.log("Error in signup controller: ", error.message);
     res.status(500).json({
       message: "Internal Server Error",
     });
@@ -79,9 +90,20 @@ export const signup = async (req, res) => {
 };
 
 export const login = async (req, res) => {
-  const { email, password } = req.body;
+  const email = String(req.body?.email ?? "")
+    .toLowerCase()
+    .trim();
+  const { password } = req.body ?? {};
 
   try {
+    // bcrypt.compare throws "Illegal arguments" on a missing/non-string
+    // password, which would surface as a 500 instead of a clean 400
+    if (!email || typeof password !== "string" || !password) {
+      return res.status(400).json({
+        message: "Email and password are required.",
+      });
+    }
+
     const user = await User.findOne({ email });
 
     if (!user) {
@@ -98,7 +120,7 @@ export const login = async (req, res) => {
       });
 
     // generate token
-    const token = generateToken(user._id, res);
+    generateToken(user._id, res);
 
     res.status(200).json({
       _id: user._id,
@@ -114,11 +136,50 @@ export const login = async (req, res) => {
 
 export const logout = (_, res) => {
   // empty the cookie
-  export const logout = (_, res) => {
-    // empty the cookie using the same cookie options as when it was set
-    res.cookie("jwt", "", { ...jwtCookieOptions, maxAge: 0 });
+  // the browser only overwrites a cookie when httpOnly/sameSite/secure match
+  // the ones it was set with, so these must mirror generateToken()
+  res.cookie("jwt", "", {
+    maxAge: 0,
+    httpOnly: true,
+    sameSite: "strict",
+    secure: ENV.NODE_ENV === "production",
+  });
+  res.status(200).json({
+    message: "Logged out Successfully.",
+  });
+};
+
+export const updateProfile = async (req, res) => {
+  try {
+    const { profilePic } = req.body;
+    if (!profilePic)
+      return res.status(400).json({
+        message: "Profile Pic is required.",
+      });
+
+    const userId = req.user._id;
+    const uploadResponse = await cloudinary.uploader.upload(profilePic);
+    /**
+     * secure_url   → HTTPS URL of the uploaded image
+     * public_id    → Cloudinary identifier for the image
+     * width        → Image width
+     * height       → Image height
+     * format       → Image format
+     */
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { profilePic: uploadResponse.secure_url },
+      { new: true },
+    );
+
     res.status(200).json({
-      message: "Logged out Successfully.",
+      _id: updatedUser._id,
+      fullName: updatedUser.fullName,
+      email: updatedUser.email,
+      profilePic: updatedUser.profilePic,
     });
-  };
+  } catch (error) {
+    console.log("Error in updateProfile controller: ", error.message);
+    res.status(500).json({ message: "Internal Server Error." });
+  }
 };
