@@ -7,9 +7,10 @@ import {
   getChatPartners,
 } from "../controller/message.controller.js";
 import { protectRoute } from "../middleware/auth.middleware.js";
+import { arcjetProtection } from "../middleware/arcjet.middleware.js";
 
 // protect route
-router.use(protectRoute);
+router.use(arcjetProtection, protectRoute);
 
 // get all contacts
 router.get("/contacts", getAllContacts);

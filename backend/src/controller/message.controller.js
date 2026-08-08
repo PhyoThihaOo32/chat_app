@@ -48,8 +48,42 @@ export const sendMessage = async (req, res) => {
 
     let imageUrl;
     if (image) {
-      // upload the image to cloudinary
-      const uploadResponse = await cloudinary.uploader.upload(image);
+      // basic validation for data URI images to reduce abuse risk
+      if (typeof image !== "string") {
+        return res.status(400).json({ message: "Invalid image format" });
+      }
+
+      const dataUriMatch = image.match(
+        /^data:(image\/(png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/,
+      );
+
+      if (!dataUriMatch) {
+        return res.status(400).json({
+          message:
+            "Invalid image data URI. Expected base64-encoded PNG/JPEG/WEBP.",
+        });
+      }
+
+      const mimeType = dataUriMatch[1];
+      const base64Payload = dataUriMatch[3];
+
+      // enforce a maximum image size (e.g. 5MB) to avoid overly large uploads
+      const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+      const imageSizeBytes = Buffer.byteLength(base64Payload, "base64");
+
+      if (imageSizeBytes > MAX_IMAGE_SIZE_BYTES) {
+        return res
+          .status(413)
+          .json({ message: "Image is too large. Max size is 5MB." });
+      }
+
+      // upload the validated image to Cloudinary using a preset
+      const uploadResponse = await cloudinary.uploader.upload(image, {
+        upload_preset: "message_images", // configure this preset in Cloudinary
+        resource_type: "image",
+        overwrite: false,
+      });
+
       imageUrl = uploadResponse.secure_url;
     }
 
@@ -86,9 +120,8 @@ export const getChatPartners = async (req, res) => {
       // remove the duplicated id
       ...new Set(
         // if user the one who send the message then get the id of the receiver if not(user is the receiver) then get the sender Id
-        messages.map(
-          (message) => message.senderId,
-          isEqual(loggedInUserId)
+        messages.map((message) =>
+          message.senderId.isEqual(loggedInUserId)
             ? message.receiverId.toString()
             : message.senderId.toString(),
         ),
