@@ -23,11 +23,12 @@ export const arcjetProtection = async (req, res, next) => {
 
     // check for spoofed bot
     if (decision.results.some(isSpoofedBot)) {
-      return res.status.json({
+      return res.status(403).json({
         error: "Spoofed bot detected.",
         message: "Malicious bot activity detected.",
       });
     }
+    next();
   } catch (error) {
     console.log("Arcjet Protection Error", error.message);
     next();
