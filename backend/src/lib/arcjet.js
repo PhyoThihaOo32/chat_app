@@ -18,7 +18,8 @@ const aj = arcjet({
         //"CATEGORY:PREVIEW", // Link previews e.g. Slack, Discord
       ],
     }),
-    // Create a token bucket rate limit. Other algorithms are supported.
+    // Sliding window rate limit: max requests per interval, per IP.
+    // Sliding (not fixed) so a burst can't straddle a window boundary.
     slidingWindow({
       mode: "LIVE",
       max: 100,

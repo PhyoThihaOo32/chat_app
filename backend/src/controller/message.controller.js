@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import cloudinary from "../lib/cloudinary.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
@@ -5,7 +6,6 @@ import User from "../models/User.js";
 export const getAllContacts = async (req, res) => {
   try {
     const loggedInUserId = req.user._id;
-    console.log(loggedInUserId);
     const filteredUsers = await User.find({
       _id: { $ne: loggedInUserId },
     }).select("-password");
@@ -24,12 +24,18 @@ export const getMessagesByUserId = async (req, res) => {
     const myId = req.user._id;
     const { id: userToChatId } = req.params;
 
+    // without this, a non-id like /api/messages/hello throws a CastError
+    // and surfaces as a 500 instead of a 400
+    if (!mongoose.isValidObjectId(userToChatId)) {
+      return res.status(400).json({ message: "Invalid user id." });
+    }
+
     const message = await Message.find({
       $or: [
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-    });
+    }).sort({ createdAt: 1 }); // oldest first - find() order is not guaranteed
 
     res.status(200).json(message);
   } catch (error) {
@@ -45,6 +51,18 @@ export const sendMessage = async (req, res) => {
     const { text, image } = req.body;
     const { id: receiverId } = req.params;
     const senderId = req.user._id;
+
+    if (!mongoose.isValidObjectId(receiverId)) {
+      return res.status(400).json({ message: "Invalid receiver id." });
+    }
+
+    // neither field is required by the schema, so without this an empty
+    // POST creates a blank message
+    if (!text?.trim() && !image) {
+      return res
+        .status(400)
+        .json({ message: "Message must have text or an image." });
+    }
 
     let imageUrl;
     if (image) {
@@ -121,7 +139,7 @@ export const getChatPartners = async (req, res) => {
       ...new Set(
         // if user the one who send the message then get the id of the receiver if not(user is the receiver) then get the sender Id
         messages.map((message) =>
-          message.senderId.isEqual(loggedInUserId)
+          message.senderId.equals(loggedInUserId)
             ? message.receiverId.toString()
             : message.senderId.toString(),
         ),

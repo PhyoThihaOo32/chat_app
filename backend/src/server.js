@@ -16,6 +16,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const PORT = ENV.PORT || 3000;
 
+// hosting platforms put a proxy in front of the app, so req.ip is the proxy's
+// address unless we trust it. Without this every visitor looks like one IP and
+// Arcjet's rate limit becomes a shared budget for all users.
+app.set("trust proxy", 1);
+
+// no cors middleware on purpose: the Vite proxy (dev) and express.static (prod)
+// keep the frontend and API on the same origin, so CORS never applies
 app.use(express.json()); // req.body
 app.use(cookieParser());
 
