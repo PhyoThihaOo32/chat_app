@@ -1,6 +1,5 @@
-import React from "react";
-import { useAuthStore } from "../store/useAuthStore.js";
 import { useState } from "react";
+import { useAuthStore } from "../store/useAuthStore.js";
 import { Link } from "react-router";
 import {
   MessageCircleIcon,
