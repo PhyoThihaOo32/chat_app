@@ -1,3 +1,151 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*animated gradiant border */
+@property --border-angle {
+  inherits: false;
+  initial-value: 0deg;
+  syntax: "<angle>";
+}
+
+.input {
+  @apply w-full bg-slate-800/50 border border-slate-700 rounded-lg py-2.5 pl-10 pr-4
+  text-slate-200 placeholder-slate-500 transition-colors
+  hover:border-slate-600
+  focus:outline-none focus:ring-2 focus:ring-cyan-500/60 focus:border-transparent;
+}
+
+.auth-input-icon {
+  @apply absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 size-5;
+}
+
+.auth-input-label {
+  @apply block text-sm font-medium text-slate-300 mb-2;
+}
+
+.auth-badge {
+  @apply inline-flex items-center px-3 py-1 text-xs font-medium rounded-full bg-cyan-500/20 text-cyan-300;
+}
+
+.auth-btn {
+  @apply w-full bg-cyan-500 text-white rounded-lg py-2.5 font-medium
+  shadow-lg shadow-cyan-500/20 transition-all
+  hover:bg-cyan-400 hover:shadow-cyan-400/30
+  active:scale-[0.99]
+  focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-slate-900
+  disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-cyan-500;
+}
+
+/* ── chat preview ───────────────────────────────────────────────
+   Built from DOM + CSS instead of an image: no hard rectangle to blend,
+   it inherits the palette automatically, scales at any size, and ships
+   nothing to download. It also shows what the product actually is. */
+
+.auth-preview-glow {
+  @apply relative;
+}
+
+.auth-preview-glow::before {
+  content: "";
+  @apply absolute -inset-12 rounded-full bg-cyan-500/10 blur-[90px];
+}
+
+.auth-preview {
+  @apply relative rounded-2xl border border-slate-700/60 bg-slate-800/40 p-5
+  backdrop-blur-sm shadow-2xl shadow-slate-950/60;
+}
+
+.chat-bubble-in {
+  @apply w-fit max-w-[85%] rounded-2xl rounded-tl-md bg-slate-700/70 px-4 py-2
+  text-sm text-slate-200;
+}
+
+.chat-bubble-out {
+  @apply ml-auto w-fit max-w-[85%] rounded-2xl rounded-tr-md bg-cyan-500 px-4 py-2
+  text-sm text-white shadow-lg shadow-cyan-500/20;
+}
+
+/* messages arrive one after another rather than all at once */
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.chat-bubble-in,
+.chat-bubble-out,
+.chat-typing {
+  animation: bubble-in 0.5s ease-out both;
+}
+
+.chat-stagger > *:nth-child(1) {
+  animation-delay: 0.05s;
+}
+.chat-stagger > *:nth-child(2) {
+  animation-delay: 0.35s;
+}
+.chat-stagger > *:nth-child(3) {
+  animation-delay: 0.65s;
+}
+.chat-stagger > *:nth-child(4) {
+  animation-delay: 0.95s;
+}
+
+.chat-typing {
+  @apply flex w-fit items-center gap-1 rounded-2xl rounded-tl-md bg-slate-700/70 px-4 py-3;
+}
+
+.chat-typing span {
+  @apply size-1.5 rounded-full bg-slate-400;
+  animation: typing 1.4s ease-in-out infinite;
+}
+
+.chat-typing span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.chat-typing span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.auth-feature {
+  @apply flex items-start gap-3 text-left;
+}
+
+.auth-feature-icon {
+  @apply mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg
+  bg-cyan-500/10 text-cyan-400;
+}
+
+/* respect users who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .chat-bubble-in,
+  .chat-bubble-out,
+  .chat-typing,
+  .chat-typing span {
+    animation: none;
+  }
+}
+
+.auth-link {
+  @apply px-4 py-2 inline-block bg-cyan-500/10 rounded-lg text-cyan-400
+  hover:text-cyan-500 text-sm transition-colors;
+}
