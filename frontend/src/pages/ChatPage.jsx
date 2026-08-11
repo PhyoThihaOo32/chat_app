@@ -1,5 +1,11 @@
-import React from "react";
+import { useAuthStore } from "../store/useAuthStore";
 
 export const ChatPage = () => {
-  return <div>ChatPage</div>;
+  const { logout } = useAuthStore();
+
+  return (
+    <button className="z-10" onClick={logout}>
+      Logout
+    </button>
+  );
 };

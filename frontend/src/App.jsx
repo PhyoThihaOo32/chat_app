@@ -1,7 +1,6 @@
-import React from "react";
 import { Routes, Route, Navigate } from "react-router";
 import { ChatPage } from "./pages/ChatPage";
-import { LoginPage } from "./pages/LoginPage";
+import LoginPage from "./pages/LoginPage";
 import { SignUpPage } from "./pages/SignUpPage";
 import { useAuthStore } from "./store/useAuthStore";
 import { useEffect } from "react";

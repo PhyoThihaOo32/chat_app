@@ -80,7 +80,8 @@
 
 .chat-bubble-in,
 .chat-bubble-out,
-.chat-typing {
+.chat-typing,
+.chat-row {
   animation: bubble-in 0.5s ease-out both;
 }
 
@@ -126,6 +127,25 @@
   }
 }
 
+/* conversation list - login page preview */
+.chat-row {
+  @apply flex items-center gap-3 rounded-xl px-2.5 py-2.5;
+}
+
+.chat-row-active {
+  @apply bg-cyan-500/10;
+}
+
+.chat-avatar {
+  @apply grid size-9 shrink-0 place-items-center rounded-full text-sm
+  font-semibold text-slate-900;
+}
+
+.chat-unread {
+  @apply grid size-5 shrink-0 place-items-center rounded-full bg-cyan-500
+  text-[10px] font-bold text-white;
+}
+
 .auth-feature {
   @apply flex items-start gap-3 text-left;
 }
@@ -140,7 +160,8 @@
   .chat-bubble-in,
   .chat-bubble-out,
   .chat-typing,
-  .chat-typing span {
+  .chat-typing span,
+  .chat-row {
     animation: none;
   }
 }
