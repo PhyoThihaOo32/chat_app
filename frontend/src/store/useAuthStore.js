@@ -4,6 +4,9 @@ import toast from "react-hot-toast";
 
 export const useAuthStore = create((set) => ({
   authUser: null,
+  // populated by socket.io later; must start as an array so components can
+  // call onlineUsers.includes(...) before any connection exists
+  onlineUsers: [],
   isCheckingAuth: true,
   isSigningUp: false,
   isLoggingIn: false,
@@ -57,6 +60,17 @@ export const useAuthStore = create((set) => ({
       console.log("Logout Error", error);
     } finally {
       set({ isLoggingOut: false });
+    }
+  },
+
+  updateProfile: async (data) => {
+    try {
+      const res = await axiosInstance.put("/auth/update-profile", data);
+      set({ authUser: res.data });
+      toast.success("Profile uploaded successfully.");
+    } catch (error) {
+      toast.error(error.response.data.message);
+      console.log("Error in update profile", error);
     }
   },
 }));
