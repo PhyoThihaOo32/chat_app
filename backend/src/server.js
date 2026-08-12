@@ -40,6 +40,11 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
+// Health check for the host. Deliberately not "/" - pointing a health check at
+// the SPA couples uptime to whether the frontend built, and a missing dist/
+// then reads as a dead service with nothing useful in the logs.
+app.get("/api/health", (_, res) => res.status(200).json({ status: "ok" }));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 

@@ -1,0 +1,49 @@
+# Render Blueprint - https://render.com/docs/blueprint-spec
+# Import this repo as a Blueprint and Render reads this file instead of you
+# filling the dashboard in by hand.
+#
+# Secrets are marked `sync: false`, meaning Render prompts for them once and
+# stores them encrypted. Never put real values in this file - it is committed.
+
+services:
+  - type: web
+    name: chat-app
+    runtime: node
+    plan: free
+    # installs both workspaces, then builds the React app into frontend/dist
+    buildCommand: npm run build
+    # Express serves the API and that built frontend from one origin
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # PORT is injected by Render; server.js already reads ENV.PORT
+
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+
+      # absolute URL used in the welcome email - set to your Render URL
+      - key: CLIENT_URL
+        sync: false
+
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_FROM_NAME
+        sync: false
+
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      - key: ARCJET_KEY
+        sync: false
+      - key: ARCJET_ENV
+        value: production

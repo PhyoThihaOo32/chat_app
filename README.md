@@ -5,8 +5,6 @@ browse contacts, and exchange text and image messages. Authentication uses JWTs
 stored in `httpOnly` cookies, images are hosted on Cloudinary, and transactional
 email is sent through Resend.
 
-**Live:** https://chatapp-xwesg.sevalla.app
-
 ---
 
 ## Stack
@@ -159,26 +157,61 @@ is where presence will land.
 
 ---
 
-## Deployment
+## Deployment (Render)
 
-The app deploys as a single service: Express serves the API and the built
-React bundle from the same origin.
+The app deploys as a **single web service**. Express serves both the API and the
+built React bundle, so there is one origin, no CORS, and no API URL to configure.
+
+`render.yaml` in the repo root is a Blueprint — Render reads it instead of you
+filling in the dashboard by hand.
+
+**1. Create the service**
+
+In Render, choose **New → Blueprint** and point it at this repository. It picks
+up the build command, start command, and health check path automatically.
+
+To do it manually instead, create a **Web Service** with:
 
 ```
 Build command:  npm run build
 Start command:  npm start
+Health check:   /api/health
 ```
 
-The root `build` script installs both workspaces and runs `vite build`. It uses
-`cd` rather than `npm --prefix` deliberately — running `npm install --prefix
-backend` from the repo root makes npm install the root package *into* `backend`,
-adding a circular `"chat_app": "file:.."` dependency. The `--include=dev` flag on
-the frontend install is also required, since hosts set `NODE_ENV=production`,
-which otherwise skips devDependencies and leaves Vite missing at build time.
+**2. Set the environment variables**
 
-Set every variable from `backend/.env` in your host's environment settings, with
-`NODE_ENV=production` and `CLIENT_URL` pointing at your deployed URL. If the
-static-file block never activates, `NODE_ENV` is the first thing to check.
+Render prompts for every variable marked `sync: false`. You need the same values
+as `backend/.env`, with two differences:
 
-**MongoDB Atlas** rejects connections from unknown IPs. Add your host's outbound
-address under Network Access, or `0.0.0.0/0` if it has no static egress IP.
+- `NODE_ENV=production` — without it Express never serves `frontend/dist` and
+  every page returns 404
+- `CLIENT_URL` — your Render URL (e.g. `https://chat-app.onrender.com`), no
+  trailing slash. This is the link in the welcome email.
+
+Do **not** set `PORT`; Render injects it and `server.js` already reads it.
+
+**3. Allow Render to reach MongoDB**
+
+Atlas rejects connections from unknown IPs. Under **Network Access**, add
+Render's outbound addresses, or `0.0.0.0/0` if you'd rather not manage a list.
+Symptom if you skip this: the service starts, logs `Server listening`, then
+fails ~30 seconds later with a connection error and restarts in a loop.
+
+### Notes on the build
+
+The root `build` script uses `cd` rather than `npm --prefix` deliberately —
+running `npm install --prefix backend` from the repo root makes npm install the
+root package *into* `backend`, adding a circular `"chat_app": "file:.."`
+dependency on every build. The `--include=dev` flag on the frontend install is
+also required, since hosts set `NODE_ENV=production`, which otherwise skips
+devDependencies and leaves Vite missing at build time.
+
+The health check points at `/api/health`, not `/`. Pointing it at the SPA ties
+uptime to whether the frontend built — and a missing `dist/` returns a silent
+404 with nothing in the logs, so the service gets killed for no visible reason.
+
+### Free tier
+
+Render's free plan spins the service down after ~15 minutes of inactivity, so
+the first request after a quiet period takes around 30 seconds. Subsequent
+requests are normal speed.
