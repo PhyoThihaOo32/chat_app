@@ -42,4 +42,37 @@ export const useChatStore = create((set, get) => ({
       set({ isUsersLoading: false });
     }
   },
+
+  getMessagesByUserId: async (userId) => {
+    set({ isMessagesLoading: true });
+    try {
+      const res = await axiosInstance.get(`/messages/${userId}`);
+      set({ messages: res.data });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Something went wrong.");
+    } finally {
+      set({ isMessagesLoading: false });
+    }
+  },
+
+  sendMessage: async (messageData) => {
+    const { selectedUser, messages } = get();
+    if (!selectedUser) return;
+
+    try {
+      const res = await axiosInstance.post(
+        `/messages/send/${selectedUser._id}`,
+        messageData,
+      );
+      // the API returns the saved message, so append it rather than refetching
+      set({ messages: [...messages, res.data] });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to send message.");
+    }
+  },
+
+  // TODO: real-time delivery. Needs socket.io-client here and socket.io on the
+  // server; neither is installed yet, so ChatContainer must not call these.
+  // subscribeToMessages: () => {},
+  // unsubscribeFromMessages: () => {},
 }));

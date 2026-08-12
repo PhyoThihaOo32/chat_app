@@ -23,8 +23,22 @@ app.set("trust proxy", 1);
 
 // no cors middleware on purpose: the Vite proxy (dev) and express.static (prod)
 // keep the frontend and API on the same origin, so CORS never applies
-app.use(express.json()); // req.body
+// images are sent as base64 data URIs inside the JSON body, and base64 inflates
+// a file by ~33%. The default limit is 100kb, which rejects almost any photo
+// before the controller's own 5MB check can run - so allow room for it.
+app.use(express.json({ limit: "8mb" })); // req.body
 app.use(cookieParser());
+
+// body-parser rejections are HTML by default; the client expects JSON
+app.use((err, req, res, next) => {
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ message: "Image is too large. Max size is 5MB." });
+  }
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Invalid JSON body." });
+  }
+  next(err);
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
