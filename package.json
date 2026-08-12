@@ -2,10 +2,14 @@
   "name": "chat_app",
   "version": "1.0.0",
   "main": "index.js",
+  "private": true,
   "scripts": {
-    "build": "npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend",
-    "start": "npm run start --prefix backend",
+    "build": "cd backend && npm install && cd ../frontend && npm install --include=dev && npm run build",
+    "start": "cd backend && npm start",
     "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "repository": {
     "type": "git",
